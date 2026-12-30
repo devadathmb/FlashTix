@@ -1,7 +1,9 @@
 using FlashTix.Api.DTOs;
+using FlashTix.Domain.Entities;
 using FlashTix.Domain.Enums;
 using FlashTix.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -102,16 +104,43 @@ app.MapPost("/seats/{seatId:int}/confirm", async (int seatId, ConfirmRequest req
             .FirstOrDefaultAsync(b => b.IdempotencyKey == req.IdempotencyKey);
         if (booking is null) return null;
 
-        return booking.UserId == req.UserId && booking.SeatId == seatId 
-                ? Results.Ok(new { bookingId = booking.Id }) 
+        return booking.UserId == req.UserId && booking.SeatId == seatId
+                ? Results.Ok(new { bookingId = booking.Id })
                 : Results.Conflict("Booking Already Exists for this seat.");
     }
 
     var existing = await FindExistingAsync();
     if (existing is not null) return existing;
 
-    return Results.Ok();
 
+    var redisDb = redis.GetDatabase();
+    var key = $"hold:seat:{seatId}";
+    if (await redisDb.StringGetAsync(key) != req.UserId)
+    {
+        return Results.Conflict("You don't hold this seat");
+    }
+
+    var booking = new Booking
+    {
+        SeatId = seatId,
+        UserId = req.UserId,
+        IdempotencyKey = req.IdempotencyKey,
+        Status = BookingStatus.Confirmed,
+        CreatedAtUtc = DateTimeOffset.UtcNow
+    };
+    db.Bookings.Add(booking);
+
+    try
+    {
+        await db.SaveChangesAsync();
+    }
+    catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+    {
+        return await FindExistingAsync() ?? Results.Conflict("Seat is already booked");
+    }
+
+    await redisDb.LockReleaseAsync(key, req.UserId);
+    return Results.Ok(new { bookingId = booking.Id }); 
 
 });
 
