@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="docker-compose.yml" />
+    <File Path="test.http" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/FlashTix.Api/FlashTix.Api.csproj" Id="b3e9931e-40ff-4f14-a71e-e876601b9bd7" />
+    <Project Path="src/FlashTix.Domain/FlashTix.Domain.csproj" Id="17e8d7f3-55ba-4989-a423-02649640ce6d" />
+    <Project Path="src/FlashTix.Infrastructure/FlashTix.Infrastructure.csproj" Id="cc94008c-2c7f-43fd-8fb5-2f311154a1a2" />
+    <Project Path="src/FlashTix.Worker/FlashTix.Worker.csproj" Id="1366c006-9d87-4625-b155-d43571cfc8a1" />
+  </Folder>
+  <Folder Name="/tests/" />
+</Solution>

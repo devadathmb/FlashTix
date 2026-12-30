@@ -1,0 +1,12 @@
+GET http://localhost:5116/events/1/seats
+
+###
+
+POST http://localhost:5116/seats/10/hold
+Content-Type: application/json
+
+{
+  "userId" : "user-423"
+}
+
+###
